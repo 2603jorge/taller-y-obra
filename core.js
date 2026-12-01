@@ -470,10 +470,16 @@ function initAjustes() {
   for (const [s, k] of Object.entries(m)) $(s).value = AJ[k];
   const vis = () => { const m = $('#a-iamodo').value; $('#a-key-row').hidden = m !== 'directo'; $('#a-worker-row').hidden = m !== 'worker'; $('#a-gem-row').hidden = m !== 'gemini'; $('#a-modelo-row').hidden = !(m === 'directo' || m === 'worker'); };
   $('#a-iamodo').onchange = vis; vis();
+  if (iaLista()) $('#a-estado').innerHTML = `<span class="ok">✓ IA activa: ${{ gemini: 'Gemini', directo: 'Claude', worker: 'tu servicio' }[AJ.iaModo]}</span>`;
+  $('#a-guardar-ia').onclick = () => $('#a-guardar').onclick();
   $('#a-guardar').onclick = () => {
     for (const [s, k] of Object.entries(m)) { const v = $(s).value; AJ[k] = txt.includes(k) ? v.trim() : (parseFloat(v) || 0); }
     AJ.tramo = AJ.tramo < 1000 ? AJ.tramo * 1000 : AJ.tramo;
-    LS.set('ajustes', AJ); toast('Ajustes guardados'); pintarEstadoIA();
+    LS.set('ajustes', AJ);
+    const ok = LS.get('ajustes', {}).gemKey === AJ.gemKey && LS.get('ajustes', {}).iaKey === AJ.iaKey;
+    const nom = { gemini: 'Gemini', directo: 'Claude', worker: 'tu servicio', no: 'sin IA' }[AJ.iaModo];
+    $('#a-estado').innerHTML = ok ? `<span class="ok">✓ Guardado. IA: ${nom}${iaLista() ? ' (lista)' : AJ.iaModo === 'no' ? '' : ' — falta la clave'}</span>` : '<span class="warn">✗ Este navegador no dejó guardar. Abre la app desde 2603jorge.github.io/taller-y-obra en Chrome (no desde la vista previa de Claude).</span>';
+    toast(ok ? 'Ajustes guardados' : 'No se pudo guardar'); pintarEstadoIA();
   };
 }
 function iaLista() { return (AJ.iaModo === 'directo' && AJ.iaKey) || (AJ.iaModo === 'worker' && AJ.iaWorker) || (AJ.iaModo === 'gemini' && AJ.gemKey); }
