@@ -269,10 +269,11 @@ nav button.on{color:var(--tape)}
   <h2>Inteligencia artificial (para fotos)</h2>
   <div class="card">
     <label>Cómo conectar</label>
-    <select id="a-iamodo"><option value="directo">Clave de API de Anthropic en este teléfono (lo más fácil)</option><option value="worker">Mi servicio (Cloudflare Worker)</option><option value="no">Sin IA</option></select>
+    <select id="a-iamodo"><option value="gemini">Gemini de Google (tiene versión gratis)</option><option value="directo">Claude: clave de API de Anthropic</option><option value="worker">Mi servicio (Cloudflare Worker)</option><option value="no">Sin IA</option></select>
     <div id="a-key-row" style="margin-top:10px"><label>Clave de API (empieza con sk-ant-)</label><input id="a-iakey" type="password" autocomplete="off"><div class="ayuda">Se guarda solo en este teléfono. Sácala en console.anthropic.com → API Keys. No compartas la app con tu clave puesta.</div></div>
+    <div id="a-gem-row" style="margin-top:10px"><label>Clave de Gemini (empieza con AIza)</label><input id="a-gemkey" type="password" autocomplete="off"><div class="ayuda">Sácala gratis en aistudio.google.com → Get API key → Create API key. Se guarda solo en este teléfono. En la versión gratis Google puede usar las fotos para mejorar sus productos.</div><label style="margin-top:8px">Modelo de Gemini</label><input id="a-gemmodelo"></div>
     <div id="a-worker-row" style="margin-top:10px"><label>Dirección del Worker</label><input id="a-iaworker" placeholder="https://taller-ia.tu-cuenta.workers.dev"></div>
-    <div style="margin-top:10px"><label>Modelo</label><input id="a-iamodelo"></div>
+    <div id="a-modelo-row" style="margin-top:10px"><label>Modelo de Claude</label><input id="a-iamodelo"></div>
   </div>
   <h2>Ajustes de corte</h2>
   <div class="card">

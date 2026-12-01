@@ -19,7 +19,9 @@
 - **Presupuesto**: suma materiales de varios cálculos, recuerda precios, mano de obra y utilidad, comparte por WhatsApp.
 
 ## Activar la IA (una vez)
-Más → Inteligencia artificial → pega tu clave de API de Anthropic (console.anthropic.com → API Keys).
+Más → Inteligencia artificial:
+- **Gemini (gratis con límite diario):** aistudio.google.com → Get API key → Create API key. Pega la clave (empieza con AIza).
+- **Claude:** platform.claude.com → Settings → API keys (se cobra por uso, aparte de la suscripción de chat).
 O usa `worker.js` en Cloudflare para no guardar la clave en el teléfono:
 `wrangler secret put ANTHROPIC_API_KEY` y `wrangler deploy`; pega la URL en Ajustes.
 

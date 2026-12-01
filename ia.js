@@ -58,6 +58,18 @@ async function reducir(img, max = 1568) {
 }
 async function llamarIA(b64, texto) {
   let r;
+  if (AJ.iaModo === 'gemini') {
+    const modelo = AJ.gemModelo || 'gemini-flash-latest';
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': AJ.gemKey },
+      body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: texto }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 } }),
+    });
+    const j = await r.json();
+    if (!r.ok) { const m = j.error?.message || 'error ' + r.status; if (r.status === 400 && /API key/i.test(m)) throw new Error('la clave de Gemini no es válida'); if (r.status === 429) throw new Error('se acabaron los usos gratis de hoy o vas muy rápido; espera un rato'); if (r.status === 404) throw new Error(`el modelo "${modelo}" no existe; revisa el nombre en Ajustes`); throw new Error(m); }
+    const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+    if (!txt) throw new Error('Gemini no devolvió respuesta' + (j.candidates?.[0]?.finishReason ? ' (' + j.candidates[0].finishReason + ')' : ''));
+    return txt;
+  }
   if (AJ.iaModo === 'worker') {
     r = await fetch(AJ.iaWorker, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imagen: b64, texto, modelo: AJ.iaModelo }) });
     const j = await r.json(); if (j.error) throw new Error(j.error); return j.texto;
@@ -115,7 +127,7 @@ document.addEventListener('tyo-listo', () => {
   $('#foto-escala-ref').onclick = () => conEscala('85.6x53.98');
   $('#foto-analizar').onclick = async () => {
     if (!FOTO.b64) { toast('Primero toma la foto'); return; }
-    if (!iaLista()) { $('#foto-msg').innerHTML = 'Falta activar la IA en <b>Más → Inteligencia artificial</b> (pega tu clave de API). Mientras, elige abajo qué es y captura las medidas.'; return; }
+    if (!iaLista()) { $('#foto-msg').innerHTML = 'Falta activar la IA en <b>Más → Inteligencia artificial</b> (pega tu clave de Gemini o de Claude). Mientras, elige abajo qué es y captura las medidas.'; return; }
     const texto = promptIA({ escala: escalaTexto(FOTO.escala), medidas: $('#foto-medidas').value.trim(), objetivo: $('#foto-objetivo').value, nota: $('#foto-nota').value.trim() });
     if (!navigator.onLine) { const q = LS.get('colaIA', []); q.push({ b64: FOTO.b64, texto, f: Date.now() }); LS.set('colaIA', q.slice(-5)); $('#foto-msg').textContent = 'Sin señal: guardé la foto. Se analiza sola cuando regrese la conexión y aparece en Más → Proyectos.'; return; }
     const btn = $('#foto-analizar'); btn.disabled = true; btn.textContent = 'Analizando… (10–30 s)'; $('#foto-msg').textContent = '';

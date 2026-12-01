@@ -26,7 +26,7 @@ const AJ = Object.assign({
   hoja: '2440x1220', kerf: 4, margen: 10,          // tableros
   kerfMetal: 3, despunte: 10, tramo: 6100,         // perfiles
   moneda: '$', manoObraPct: 40, utilidadPct: 15,
-  iaModo: 'directo', iaKey: '', iaModelo: 'claude-sonnet-5-5', iaWorker: '',
+  iaModo: 'gemini', iaKey: '', iaModelo: 'claude-sonnet-5-5', iaWorker: '', gemKey: '', gemModelo: 'gemini-flash-latest',
 }, LS.get('ajustes', {}));
 const PRECIOS = LS.get('precios', {});   // precio unitario recordado por concepto
 
@@ -465,10 +465,10 @@ async function compartir(txt) {
    AJUSTES
    ========================================================================= */
 function initAjustes() {
-  const m = { '#a-hoja': 'hoja', '#a-kerf': 'kerf', '#a-margen': 'margen', '#a-kerfm': 'kerfMetal', '#a-desp': 'despunte', '#a-tramo': 'tramo', '#a-moneda': 'moneda', '#a-iamodo': 'iaModo', '#a-iakey': 'iaKey', '#a-iamodelo': 'iaModelo', '#a-iaworker': 'iaWorker' };
-  const txt = ['hoja', 'moneda', 'iaModo', 'iaKey', 'iaModelo', 'iaWorker'];
+  const m = { '#a-hoja': 'hoja', '#a-kerf': 'kerf', '#a-margen': 'margen', '#a-kerfm': 'kerfMetal', '#a-desp': 'despunte', '#a-tramo': 'tramo', '#a-moneda': 'moneda', '#a-iamodo': 'iaModo', '#a-iakey': 'iaKey', '#a-iamodelo': 'iaModelo', '#a-iaworker': 'iaWorker', '#a-gemkey': 'gemKey', '#a-gemmodelo': 'gemModelo' };
+  const txt = ['hoja', 'moneda', 'iaModo', 'iaKey', 'iaModelo', 'iaWorker', 'gemKey', 'gemModelo'];
   for (const [s, k] of Object.entries(m)) $(s).value = AJ[k];
-  const vis = () => { $('#a-key-row').hidden = $('#a-iamodo').value !== 'directo'; $('#a-worker-row').hidden = $('#a-iamodo').value !== 'worker'; };
+  const vis = () => { const m = $('#a-iamodo').value; $('#a-key-row').hidden = m !== 'directo'; $('#a-worker-row').hidden = m !== 'worker'; $('#a-gem-row').hidden = m !== 'gemini'; $('#a-modelo-row').hidden = !(m === 'directo' || m === 'worker'); };
   $('#a-iamodo').onchange = vis; vis();
   $('#a-guardar').onclick = () => {
     for (const [s, k] of Object.entries(m)) { const v = $(s).value; AJ[k] = txt.includes(k) ? v.trim() : (parseFloat(v) || 0); }
@@ -476,7 +476,7 @@ function initAjustes() {
     LS.set('ajustes', AJ); toast('Ajustes guardados'); pintarEstadoIA();
   };
 }
-function iaLista() { return (AJ.iaModo === 'directo' && AJ.iaKey) || (AJ.iaModo === 'worker' && AJ.iaWorker); }
+function iaLista() { return (AJ.iaModo === 'directo' && AJ.iaKey) || (AJ.iaModo === 'worker' && AJ.iaWorker) || (AJ.iaModo === 'gemini' && AJ.gemKey); }
 function pintarEstadoIA() {
   const d = $('#foto-estado'); if (!d) return;
   d.innerHTML = iaLista() ? (navigator.onLine ? '<span class="ok">● IA lista</span>' : '<span class="warn">● Sin señal: la foto se guarda y se analiza al volver la conexión</span>')
