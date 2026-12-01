@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#23303b">
+<title>Taller y Obra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: herramienta de taller, directa y legible bajo el sol
+   IDEA: libreta de obra + flexómetro: amarillo de cinta, acero y madera
+   PICTURE: el botón de foto y el resultado son el centro
+   COLOUR: acero #23303b, amarillo cinta #f2b705, madera #8a6440, ladrillo #a0522d
+   LAYOUT: una columna, controles grandes de 44 px, navegación abajo */
+:root{--bg:#f3f1ec;--card:#fff;--ink:#1d252c;--muted:#66717a;--line:#dcd8cf;--steel:#23303b;--tape:#f2b705;--accent:#e07a1f;--ok:#2f8f4e;--bad:#c0392b;--r:14px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+header{background:var(--steel);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+header h1{font-size:18px;margin:0}
+header .sub{font-size:12px;opacity:.7}
+#net{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:20px;background:var(--ok)}
+#net.off{background:#8a6440}
+main{padding:14px 14px 100px;max-width:880px;margin:0 auto}
+section.vista{display:none}section.vista.on{display:block}
+h2{font-size:19px;margin:6px 0 12px}
+h3{font-size:13px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+label .u{opacity:.8}
+.ayuda{font-size:12px;color:var(--muted);margin-top:3px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:44px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0 8px 0 0}
+input[type=range]{padding:0;min-height:30px}
+.chk{display:flex;align-items:center;font-size:15px;color:var(--ink);min-height:44px}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:#e7e3da;color:var(--ink);cursor:pointer;min-height:44px}
+button.pri{background:var(--accent);color:#fff;font-weight:600}
+button.dk{background:var(--steel);color:#fff}
+button.sm{padding:7px 11px;font-size:14px;min-height:38px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--tape);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.full{width:100%}
+.muted{color:var(--muted);font-size:14px}
+.aviso{background:#fff6dd;border:1px solid #efd58a;border-radius:10px;padding:9px 11px;margin:6px 0;font-size:14px}
+.aviso.err{background:#fdecea;border-color:#f1b2ab}
+/* Inicio */
+.hero{background:var(--steel);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(90deg,var(--tape) 0 2px,var(--tape) 2px 18px,#1d252c 18px 20px);opacity:.95}
+.hero h2{margin:0 0 4px;font-size:22px}
+.hero p{margin:0 0 14px;opacity:.85;font-size:15px}
+.hero .row button{flex:1 1 140px}
+.hero button.pri{background:var(--tape);color:#1d252c;font-size:17px;padding:14px}
+h2.oficio{border-left:6px solid var(--c);padding-left:10px;margin-top:22px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.tile{background:#fff;border:1px solid var(--line);text-align:left;padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:2px}
+.tile .ic{font-size:24px;line-height:1}
+.tile b{font-size:15px}
+.tile small{color:var(--muted);font-size:12px;line-height:1.3}
+/* Calculadora */
+.calc-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.calc-head h2{margin:0;flex:1}
+.pill{font-size:12px;background:#e7e3da;border-radius:20px;padding:3px 10px}
+.lista .fila{display:flex;gap:6px;margin-bottom:6px}
+.lista .fila input{padding:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th,.t td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.t th{font-size:12px;color:var(--muted);font-weight:600}
+.t td.n,.t th.n{text-align:right;white-space:nowrap}
+.t tr.tot td{border-top:2px solid var(--ink);font-size:16px}
+.t input{min-height:36px;padding:6px;width:90px;text-align:right}
+.tag{font-size:12px;border-radius:6px;padding:2px 6px;background:#e7e3da;white-space:nowrap}
+.tag.r{background:#fbe1dd;color:var(--bad);font-weight:700}
+.segs{display:flex;background:#e7e3da;border-radius:10px;padding:3px;gap:3px;margin:10px 0;overflow-x:auto}
+.segs button{flex:1 0 auto;padding:8px 10px;font-size:14px;background:transparent;min-height:38px}
+.segs button.on{background:#fff;font-weight:600}
+.draw svg,.sheet svg{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;margin-top:4px}
+.sheet{margin:10px 0}
+ol.pasos{padding-left:22px;margin:0}ol.pasos li{margin-bottom:10px}ol.pasos b{display:block}
+ul.tools{columns:2;padding-left:18px;margin:0}
+.prob{border-left:4px solid var(--accent);background:#fff8f0;padding:8px 10px;margin-bottom:8px;border-radius:0 8px 8px 0}
+.prob p{margin:4px 0 0;font-size:14px}
+#calc-ia{background:#eef6ff;border:1px solid #bcd6f2;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px}
+#calc-ia p{margin:6px 0}
+.acciones{position:sticky;bottom:70px;z-index:5;background:linear-gradient(transparent,var(--bg) 30%);padding-top:10px}
+/* Foto */
+#foto-prev{width:100%;border-radius:12px;display:block;background:#222}
+.ok{color:var(--ok);font-weight:600}.warn{color:#9a6a00;font-weight:600}
+.opciones{display:grid;gap:8px}
+.opciones button{text-align:left;padding:13px;background:#fff;border:1px solid var(--line)}
+.opciones button b{display:block;font-size:16px}
+.opciones button span{font-size:13px;color:var(--muted)}
+/* Dibujo */
+#cv-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;touch-action:none}
+#cv{display:block;width:100%;height:56vh;touch-action:none}
+.tools-bar button.on{background:var(--steel);color:#fff}
+/* Paneles de pantalla completa */
+.full-panel{position:fixed;inset:0;background:#111;z-index:50;display:none;flex-direction:column;color:#fff}
+.full-panel.on{display:flex}
+.fp-top{padding:10px 12px;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.7)}
+.fp-top b{flex:1}
+.fp-bot{padding:10px 12px 14px;background:rgba(0,0,0,.78);display:flex;flex-direction:column;gap:8px}
+.fp-bot .row button{flex:1}
+.fp-bot input,.fp-bot select{background:#222;color:#fff;border-color:#444}
+.fp-bot .muted{color:#bbb}
+.lectura{font-size:38px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
+.lectura small{font-size:14px;font-weight:400;opacity:.8;display:block;margin-top:3px}
+.lectura.ok{color:#5be37f}
+.conf{height:6px;border-radius:3px;background:#333;overflow:hidden}
+.conf i{display:block;height:100%;width:0;background:var(--bad);transition:width .2s,background .2s}
+#ref-cv,#ruler-cv,#nivel-cv{flex:1;width:100%;display:block;touch-action:none}
+#ar-overlay{position:fixed;inset:0;display:none;flex-direction:column;justify-content:space-between;color:#fff;z-index:60}
+#ar-overlay.on{display:flex}
+#ar-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ar-overlay .fp-top,#ar-overlay .fp-bot{position:relative;z-index:2}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{padding:6px 10px;font-size:13px;min-height:34px}
+.modo-seg{display:flex;gap:4px}.modo-seg button{flex:1;font-size:13px;padding:8px 4px;background:#333;color:#ddd;min-height:38px}.modo-seg button.on{background:var(--tape);color:#111;font-weight:700}
+/* Nav */
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--steel);display:flex;z-index:30}
+nav button{flex:1;background:transparent;color:#aab6c0;border-radius:0;padding:8px 2px;font-size:11px;min-height:58px}
+nav button svg{width:24px;height:24px;display:block;margin:0 auto 2px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button.on{color:var(--tape)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:24px;font-size:14px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+.toast.on{opacity:.95}
+.proj{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.proj small{color:var(--muted)}
+#copia{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:20px}
+#copia .card{width:100%;max-width:520px}
+#copia textarea{height:50vh;font-size:13px}
+@media (max-width:420px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}ul.tools{columns:1}}
+@media print{header,nav,.acciones,.segs,.no-print,#calc-form,.calc-head button{display:none!important}main{padding:0}.card{break-inside:avoid;border:0}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="30" height="30" viewBox="0 0 64 64"><rect x="4" y="18" width="56" height="28" rx="6" fill="#f2b705"/><circle cx="22" cy="32" r="9" fill="#23303b"/><path d="M34 46h26v6H34z" fill="#f2b705"/><path d="M38 46v4M43 46v6M48 46v4M53 46v6" stroke="#23303b" stroke-width="1.5"/></svg>
+  <div><h1>Taller y Obra</h1><div class="sub">carpintería · herrería · construcción</div></div>
+  <span id="net">En línea</span>
+</header>
+
+<main>
+<!-- ================= INICIO ================= -->
+<section class="vista on" id="v-inicio">
+  <div class="hero">
+    <h2>¿Qué vas a hacer hoy?</h2>
+    <p>Toma foto de algo real (un mueble, una reja, un portón, un muro) y te digo qué es, qué material lleva, cuánto comprar, cómo cortarlo y cómo armarlo.</p>
+    <div class="row">
+      <button class="pri" data-ir="v-foto">📷 Foto de algo real</button>
+      <button class="dk" data-ir="v-medir" style="background:#3a4a57">📐 Medir con el teléfono</button>
+    </div>
+  </div>
+  <div id="oficios"></div>
+</section>
+
+<!-- ================= FOTO → IA ================= -->
+<section class="vista" id="v-foto">
+  <div class="calc-head"><button class="sm" data-ir="v-inicio">◀</button><h2>Foto de algo real</h2></div>
+  <div class="muted" id="foto-estado"></div>
+  <div class="card">
+    <img id="foto-prev" alt="" hidden>
+    <div class="row" style="margin-top:10px">
+      <button class="pri" id="foto-tomar" style="flex:1">📷 Tomar / elegir foto</button>
+    </div>
+    <input type="file" id="foto-file" accept="image/*" capture="environment" hidden>
+  </div>
+  <div class="card" id="foto-escala-card" hidden>
+    <h3 style="margin-top:0">Escala (para que las medidas salgan reales)</h3>
+    <p class="muted" style="margin-top:0">Una foto no trae medidas. Dame al menos una: la app la usa para calcular todo lo demás.</p>
+    <div class="opciones">
+      <button id="foto-escala-linea"><b>📏 Marcar algo que ya sé cuánto mide</b><span>Ej.: traza una línea sobre el ancho del mueble y escribe "80 cm". Lo más fácil.</span></button>
+      <button id="foto-escala-ref"><b>💳 Hay una tarjeta u hoja en la foto</b><span>Marca sus 4 esquinas: corrige la inclinación de la foto.</span></button>
+    </div>
+    <div class="aviso" id="foto-escala-ok" hidden></div>
+    <div class="grid" style="margin-top:10px">
+      <div><label>O escribe medidas que ya sepas (cm)</label><input id="foto-medidas" placeholder="Ej. ancho 120, alto 210"></div>
+      <div><label>¿Qué quieres hacer?</label><select id="foto-objetivo"><option value="hacer uno igual">Hacer uno igual</option><option value="hacer uno parecido con mis medidas">Uno parecido con mis medidas</option><option value="reparar">Repararlo</option><option value="cotizar">Cotizarlo a un cliente</option></select></div>
+    </div>
+    <label style="margin-top:10px">Detalles (opcional)</label>
+    <input id="foto-nota" placeholder="Ej. es para exterior, quiero que sea de PTR, va empotrado">
+    <div class="row" style="margin-top:12px">
+      <button class="pri" id="foto-analizar" style="flex:1">✨ Analizar foto</button>
+    </div>
+    <p class="muted" id="foto-msg"></p>
+  </div>
+  <div class="card" id="foto-manual" hidden>
+    <h3 style="margin-top:0">Sin IA: elige qué es</h3>
+    <div class="tiles" id="foto-tiles"></div>
+  </div>
+</section>
+
+<!-- ================= CALCULADORA ================= -->
+<section class="vista" id="v-calc">
+  <div class="calc-head"><button class="sm" id="calc-volver">◀</button><h2 id="calc-titulo"></h2><span class="pill" id="calc-oficio"></span></div>
+  <p class="muted" id="calc-desc" style="margin-top:0"></p>
+  <div id="calc-ia" hidden></div>
+  <div class="card" id="calc-form"></div>
+  <div class="acciones no-print"><div class="row"><button class="pri" id="calc-btn" style="flex:1">Calcular</button><button class="dk" id="calc-dibujar" hidden>✏️ Dibujar</button></div></div>
+  <div id="calc-res" hidden>
+    <div class="segs no-print" id="r-segs"></div>
+    <div data-rp="resumen">
+      <div id="r-avisos"></div>
+      <div class="kpis" id="r-kpis"></div>
+      <div class="card" id="r-mat-card"><h3 style="margin-top:0">Materiales a comprar</h3><div id="r-mat"></div></div>
+      <div class="card"><h3 style="margin-top:0">Herramientas</h3><ul class="tools" id="r-tools"></ul></div>
+    </div>
+    <div data-rp="dibujo" hidden><div id="r-dib"></div></div>
+    <div data-rp="cortes" hidden><div class="card" id="r-cortes"></div></div>
+    <div data-rp="pasos" hidden><div class="card"><h3 style="margin-top:0">Paso a paso</h3><ol class="pasos" id="r-pasos"></ol></div></div>
+    <div data-rp="problemas" hidden><div class="card"><h3 style="margin-top:0">Problemas comunes y cómo evitarlos</h3><div id="r-prob"></div></div></div>
+    <div class="row no-print" style="margin-top:6px">
+      <button class="sm" id="r-presu">➕ Agregar a presupuesto</button><button class="sm" id="r-guardar">💾 Guardar</button><button class="sm" id="r-compartir">Compartir</button><button class="sm" id="r-print">Imprimir / PDF</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DIBUJO (muebles) ================= -->
+<section class="vista" id="v-dibujo">
+  <div class="calc-head"><button class="sm" data-ir="v-calc">◀</button><h2>Dibuja el frente del mueble</h2></div>
+  <p class="muted" style="margin-top:0">Primero el contorno con <b>Rectángulo</b>; luego divisiones y entrepaños con <b>Línea</b>. Puedes calcar sobre una foto.</p>
+  <div class="row tools-bar" style="margin-bottom:8px">
+    <button class="sm on" data-tool="rect">▭ Rectángulo</button><button class="sm" data-tool="line">╱ Línea</button><button class="sm" id="d-undo">↶</button><button class="sm" id="d-clear">Limpiar</button><button class="sm" id="d-foto">📷 Foto</button><button class="sm" id="d-quitafoto" hidden>Quitar foto</button>
+  </div>
+  <input type="file" id="d-file" accept="image/*" capture="environment" hidden>
+  <div id="cv-wrap"><canvas id="cv"></canvas></div>
+  <div class="row" id="d-opac-row" hidden style="margin:8px 0"><label style="margin:0">Foto</label><input type="range" id="d-opac" min="10" max="100" value="55" style="flex:1"></div>
+  <div class="card" style="margin-top:10px">
+    <div class="grid"><div><label>Ancho real (cm) *</label><input id="d-ancho" type="number" inputmode="decimal"></div><div><label>Alto real (cm)</label><input id="d-alto" type="number" inputmode="decimal" placeholder="por proporción"></div><div><label>Fondo (cm) *</label><input id="d-fondo" type="number" inputmode="decimal"></div><div><label>Puertas</label><select id="d-puertas"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div></div>
+    <button class="pri full" id="d-interp" style="margin-top:10px">Usar este dibujo</button>
+  </div>
+</section>
+
+<!-- ================= MEDIR ================= -->
+<section class="vista" id="v-medir">
+  <h2>Medir con el teléfono</h2>
+  <div class="opciones">
+    <button id="m-ar"><b>📐 Flexómetro con cámara (AR)</b><span>Línea recta fija sobre la pieza, lectura estabilizada contra el temblor de la mano y marca verde en la medida que necesites cortar. Android con ARCore.</span></button>
+    <button id="m-laser"><b>🔴 Nivel láser virtual</b><span>Marca una altura en una pared y encuentra la misma altura en otras paredes (para repisas, ventanas, cimbra, azulejo).</span></button>
+    <button id="m-nivel"><b>🫧 Nivel de burbuja, plomada e inclinómetro</b><span>Usa los sensores del teléfono. Ángulos, pendiente en % y mm por metro. Funciona en cualquier teléfono.</span></button>
+    <button id="m-ref"><b>💳 Medir sobre una foto</b><span>Con tarjeta/hoja de referencia o una medida conocida. Con lupa y líneas rectas automáticas.</span></button>
+    <button id="m-reg"><b>📏 Regla en pantalla</b><span>Regla recta con cursor y lectura a medio milímetro, para piezas chicas.</span></button>
+  </div>
+  <div class="aviso" style="margin-top:12px">La cámara mide con ±0.5–1 cm. Para el <b>espacio</b> donde va el trabajo está bien; los <b>cortes</b> salen del cálculo en milímetros. Si cortas varias piezas iguales: corta una y úsala de plantilla.</div>
+  <div id="m-msg"></div>
+  <div class="card" id="m-hist-card" hidden><h3 style="margin-top:0">Últimas medidas</h3><div id="m-hist"></div></div>
+</section>
+
+<!-- ================= PRESUPUESTO ================= -->
+<section class="vista" id="v-presu">
+  <h2>Presupuesto</h2>
+  <div class="card">
+    <div class="grid"><div style="grid-column:1/-1"><label>Cliente / obra</label><input id="pr-cliente"></div><div><label>Mano de obra (% sobre material)</label><input id="pr-mo" type="number" inputmode="decimal"></div><div><label>Utilidad e imprevistos (%)</label><input id="pr-ut" type="number" inputmode="decimal"></div></div>
+  </div>
+  <div id="pr-lista"></div>
+  <div class="card" id="pr-total"></div>
+  <div class="row"><button class="pri" id="pr-compartir">Compartir por WhatsApp</button><button class="sm" id="pr-vaciar">Vaciar</button></div>
+</section>
+
+<!-- ================= MÁS ================= -->
+<section class="vista" id="v-mas">
+  <h2>Proyectos guardados</h2>
+  <div class="card" id="p-lista"></div>
+  <h2>Inteligencia artificial (para fotos)</h2>
+  <div class="card">
+    <label>Cómo conectar</label>
+    <select id="a-iamodo"><option value="directo">Clave de API de Anthropic en este teléfono (lo más fácil)</option><option value="worker">Mi servicio (Cloudflare Worker)</option><option value="no">Sin IA</option></select>
+    <div id="a-key-row" style="margin-top:10px"><label>Clave de API (empieza con sk-ant-)</label><input id="a-iakey" type="password" autocomplete="off"><div class="ayuda">Se guarda solo en este teléfono. Sácala en console.anthropic.com → API Keys. No compartas la app con tu clave puesta.</div></div>
+    <div id="a-worker-row" style="margin-top:10px"><label>Dirección del Worker</label><input id="a-iaworker" placeholder="https://taller-ia.tu-cuenta.workers.dev"></div>
+    <div style="margin-top:10px"><label>Modelo</label><input id="a-iamodelo"></div>
+  </div>
+  <h2>Ajustes de corte</h2>
+  <div class="card">
+    <div class="grid">
+      <div><label>Hoja de tablero</label><select id="a-hoja"><option value="2440x1220">2.44 × 1.22 m</option><option value="2440x1830">2.44 × 1.83 m</option><option value="2600x1830">2.60 × 1.83 m</option></select></div>
+      <div><label>Disco sierra (mm)</label><input id="a-kerf" type="number" step="0.5"></div>
+      <div><label>Refile de hoja (mm)</label><input id="a-margen" type="number"></div>
+      <div><label>Tramo de perfil (mm)</label><input id="a-tramo" type="number"><div class="ayuda">PTR, ángulo y solera: 6100 (20 pies)</div></div>
+      <div><label>Disco de corte metal (mm)</label><input id="a-kerfm" type="number" step="0.5"></div>
+      <div><label>Despunte por tramo (mm)</label><input id="a-desp" type="number"></div>
+      <div><label>Moneda</label><input id="a-moneda" maxlength="4"></div>
+    </div>
+    <button class="pri" id="a-guardar" style="margin-top:12px">Guardar ajustes</button>
+  </div>
+  <p class="muted" style="text-align:center">Taller y Obra v2 · funciona sin conexión una vez instalada<br><button class="sm" id="btn-instalar" hidden>Instalar en el teléfono</button></p>
+</section>
+</main>
+
+<nav id="nav">
+  <button class="on" data-v="v-inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Inicio</button>
+  <button data-v="v-medir"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg>Medir</button>
+  <button data-v="v-presu"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Presupuesto</button>
+  <button data-v="v-mas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Más</button>
+</nav>
+
+<!-- ===== AR ===== -->
+<div id="ar-overlay">
+  <canvas id="ar-cv"></canvas>
+  <div class="fp-top"><b id="ar-paso">Apunta al borde de la pieza</b><button class="sm" id="ar-salir">Salir</button></div>
+  <div class="fp-bot">
+    <div class="lectura" id="ar-read">—<small>Mueve el teléfono despacio para que detecte la superficie</small></div>
+    <div class="conf"><i id="ar-conf"></i></div>
+    <div class="row" id="ar-target-row"><label style="margin:0;color:#ccc">Marcar a</label><input id="ar-target" type="number" inputmode="decimal" placeholder="cm (ej. 45)" style="flex:1"></div>
+    <div class="row"><button id="ar-a" class="pri">1 · Fijar inicio</button><button id="ar-b">2 · Fijar línea</button><button id="ar-cap">📌 Capturar</button></div>
+    <div class="row"><button id="ar-reset" class="sm">Reiniciar</button><label class="chk" style="color:#ddd;margin:0;font-size:13px"><input type="checkbox" id="ar-imant" checked>Enderezar a nivel/plomo</label></div>
+    <div class="chips" id="ar-usar"></div>
+  </div>
+</div>
+
+<!-- ===== Foto con referencia ===== -->
+<div class="full-panel" id="ref-panel">
+  <div class="fp-top"><b id="ref-paso">Toma la foto</b><button class="sm" id="ref-cerrar">✕</button></div>
+  <canvas id="ref-cv"></canvas>
+  <div class="fp-bot">
+    <div class="lectura" id="ref-lect"><small>—</small></div>
+    <div class="row">
+      <select id="ref-tipo" style="flex:1"><option value="85.6x53.98">Tarjeta bancaria / credencial</option><option value="279.4x215.9">Hoja carta</option><option value="297x210">Hoja A4</option><option value="400x200">Block 40×20 cm (cara)</option><option value="linea">Una medida conocida (línea)</option></select>
+      <select id="ref-modo" style="flex:1"><option value="medir">Medir</option><option value="trazar">Trazar una medida</option></select>
+    </div>
+    <div class="row" id="ref-extra" hidden><input id="ref-conocida" type="number" inputmode="decimal" placeholder="Medida conocida (cm)" style="flex:1"><input id="ref-trazar" type="number" inputmode="decimal" placeholder="Trazar a (cm)" style="flex:1"></div>
+    <div class="row"><button id="ref-foto">📷 Foto</button><button id="ref-undo">↶ Punto</button><button id="ref-reset">Reiniciar</button><button id="ref-listo" class="pri" hidden>Usar escala</button></div>
+    <div class="chips" id="ref-usar"></div>
+    <input type="file" id="ref-file" accept="image/*" capture="environment" hidden>
+  </div>
+</div>
+
+<!-- ===== Regla ===== -->
+<div class="full-panel" id="reg-panel" style="background:#fffef6;color:#111">
+  <div class="fp-top" style="background:#23303b;color:#fff"><b id="reg-titulo">Regla</b><button class="sm" id="reg-cerrar">✕</button></div>
+  <canvas id="ruler-cv"></canvas>
+  <div class="fp-bot">
+    <div id="reg-cal" hidden>
+      <div class="muted">Pon una tarjeta bancaria sobre la pantalla con su lado largo pegado a la línea amarilla y empezando en la marca. Mueve la barra hasta que la línea roja toque el final de la tarjeta.</div>
+      <input type="range" id="reg-cal-r" min="150" max="1100" value="400" step="0.5">
+      <button class="pri" id="reg-cal-ok">Guardar calibración</button>
+    </div>
+    <div id="reg-uso"><div class="lectura" id="reg-lect" style="font-size:30px">0.0 cm</div><div class="row"><button id="reg-prev">◀ Tramo</button><button id="reg-next">Tramo ▶</button><button id="reg-recal">Calibrar</button></div><div class="muted" style="font-size:13px">Arrastra la línea roja hasta el final de la pieza. Para piezas largas: marca con lápiz el final del tramo, recorre el teléfono y presiona “Tramo ▶”.</div></div>
+  </div>
+</div>
+
+<!-- ===== Nivel ===== -->
+<div class="full-panel" id="nivel-panel">
+  <div class="fp-top"><b>Nivel e inclinómetro</b><button class="sm" id="nivel-cerrar">✕</button></div>
+  <canvas id="nivel-cv"></canvas>
+  <div class="fp-bot">
+    <div class="lectura" id="nivel-lect">0.0°</div>
+    <div class="modo-seg" id="nivel-modo"><button data-m="plano" class="on">Superficie</button><button data-m="canto">Canto / plomo</button></div>
+    <div class="row"><button id="nivel-cero">Calibrar cero</button><button id="nivel-hold">Congelar</button></div>
+    <div class="muted" style="font-size:13px" id="nivel-ayuda">Pon el teléfono acostado sobre la superficie. Para calibrar: ponlo en una superficie, toca “Calibrar cero”, gíralo 180° en el mismo lugar y vuelve a tocar.</div>
+  </div>
+</div>
+
+<div id="copia" hidden><div class="card"><b>Copia este texto</b><textarea id="copia-txt"></textarea><button class="pri" id="copia-cerrar">Cerrar</button></div></div>
+<div class="toast" id="toast"></div>
+<script src="core.js"></script>
+<script src="calc-carpinteria.js"></script>
+<script src="calc-herreria.js"></script>
+<script src="calc-construccion.js"></script>
+<script src="calc-rapidas.js"></script>
+<script src="medir.js"></script>
+<script src="ia.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+const CACHE = 'tyo-v2';
+const ARCHIVOS = ['./', './index.html', './core.js', './calc-carpinteria.js', './calc-herreria.js', './calc-construccion.js', './calc-rapidas.js', './medir.js', './ia.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const req = e.request; if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => { const red = fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return r; }).catch(() => hit); return hit || red; }));
+});

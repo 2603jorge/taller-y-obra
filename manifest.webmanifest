@@ -1,0 +1,17 @@
+{
+  "name": "Taller y Obra",
+  "short_name": "Taller y Obra",
+  "description": "Carpintería, herrería y construcción: foto a materiales, cortes, plano y presupuesto. Medición con cámara y nivel.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f1ec",
+  "theme_color": "#23303b",
+  "lang": "es-MX",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
