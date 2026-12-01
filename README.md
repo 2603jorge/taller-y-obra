@@ -16,6 +16,12 @@
   nivel láser virtual, nivel de burbuja/plomada/inclinómetro (sensores, con calibración por inversión),
   medición sobre foto (homografía, lupa, zoom con 2 dedos, puntos arrastrables, enderezado automático),
   regla en pantalla con cursor.
+- **¿Está a escuadra?**: con las 2 diagonales te dice cuánto está corrido, el ángulo de cada esquina y cómo corregir
+  según el momento (punteado, ya soldado, al cortar, colocando puerta/ventana). También con la cámara AR (4 esquinas)
+  y con el nivel del teléfono (ángulo entre dos piezas).
+- **Modo guiado**: pasos que se palomean, consejos del maestro, botón de video por paso y "Revisar escuadra".
+- **Aprende**: 16 guías para principiantes (seguridad, medir, escuadrar, nivel, soldar, cortar, puertas y ventanas,
+  melamina, bisagras, mezclas, block, trazo) con errores comunes y videos (búsquedas en YouTube).
 - **Presupuesto**: suma materiales de varios cálculos, recuerda precios, mano de obra y utilidad, comparte por WhatsApp.
 
 ## Activar la IA (una vez)

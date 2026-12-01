@@ -329,7 +329,7 @@ function visibilidad(calc) {
 let ACT = { calc: null, params: null, res: null, nota: null };
 function irVista(id) {
   $$('section.vista').forEach(s => s.classList.toggle('on', s.id === id));
-  const tabMap = { 'v-inicio': 'v-inicio', 'v-calc': 'v-inicio', 'v-dibujo': 'v-inicio', 'v-foto': 'v-inicio', 'v-medir': 'v-medir', 'v-presu': 'v-presu', 'v-mas': 'v-mas' };
+  const tabMap = { 'v-inicio': 'v-inicio', 'v-calc': 'v-inicio', 'v-dibujo': 'v-inicio', 'v-foto': 'v-inicio', 'v-medir': 'v-medir', 'v-aprende': 'v-aprende', 'v-presu': 'v-presu', 'v-mas': 'v-mas' };
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tabMap[id]));
   scrollTo(0, 0);
   if (id === 'v-dibujo' && window.DIB) setTimeout(DIB.resize, 30);
@@ -387,10 +387,11 @@ function pintarResultado(R) {
   $('#r-mat-card').hidden = !mats.length;
   $('#r-dib').innerHTML = (R.dibujos || []).map(d => `<div class="card draw"><h3>${esc(d.titulo)}</h3>${d.svg}</div>`).join('') || '<p class="muted">Sin dibujo para este cálculo.</p>';
   $('#r-cortes').innerHTML = R.cortesHTML || '<p class="muted">Este cálculo no lleva lista de cortes.</p>';
-  $('#r-pasos').innerHTML = (R.pasos || []).map(p => `<li>${p.titulo ? `<b>${esc(p.titulo)}</b>` : ''}${esc(p.texto)}</li>`).join('') || '<li class="muted">—</li>';
+  if (typeof pintarGuiado === 'function') pintarGuiado(R);
+  else $('#r-pasos').innerHTML = (R.pasos || []).map(p => `<li>${p.titulo ? `<b>${esc(p.titulo)}</b>` : ''}${esc(p.texto)}</li>`).join('') || '<li class="muted">—</li>';
   $('#r-tools').innerHTML = (R.herramientas || []).map(t => `<li>${esc(t)}</li>`).join('');
   $('#r-prob').innerHTML = (R.problemas || []).map(x => `<div class="prob"><b>⚠ ${esc(x.p)}</b>${x.s ? `<p>${esc(x.s)}</p>` : ''}</div>`).join('') || '<p class="muted">—</p>';
-  const segs = [['resumen', 'Resumen'], ['dibujo', 'Plano'], ['cortes', 'Cortes'], ['pasos', 'Pasos'], ['problemas', 'Problemas']].filter(([k]) => k !== 'cortes' || R.cortesHTML);
+  const segs = [['resumen', 'Resumen'], ['dibujo', 'Plano'], ['cortes', 'Cortes'], ['pasos', 'Guía paso a paso'], ['problemas', 'Problemas']].filter(([k]) => (k !== 'cortes' || R.cortesHTML) && (k !== 'dibujo' || (R.dibujos || []).length));
   $('#r-segs').innerHTML = segs.map(([k, l], i) => `<button data-r="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('');
   $$('#r-segs button').forEach(b => b.onclick = () => verSeg(b.dataset.r));
   verSeg('resumen');
@@ -499,6 +500,7 @@ if (typeof window !== 'undefined') {
     pintarInicio(); initAjustes();
     $$('#nav button').forEach(b => b.onclick = () => irVista(b.dataset.v));
     $$('[data-ir]').forEach(b => b.onclick = () => irVista(b.dataset.ir));
+    $$('[data-abrir-calc]').forEach(b => b.onclick = () => abrirCalc(b.dataset.abrirCalc));
     $('#calc-btn').onclick = () => calcularActual();
     $('#calc-volver').onclick = () => irVista('v-inicio');
     $('#calc-dibujar').onclick = () => irVista('v-dibujo');

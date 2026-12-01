@@ -122,6 +122,22 @@ ul.tools{columns:2;padding-left:18px;margin:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{padding:6px 10px;font-size:13px;min-height:34px}
 .modo-seg{display:flex;gap:4px}.modo-seg button{flex:1;font-size:13px;padding:8px 4px;background:#333;color:#ddd;min-height:38px}.modo-seg button.on{background:var(--tape);color:#111;font-weight:700}
+/* Guiado y aprende */
+a.vid{display:inline-block;margin:6px 6px 0 0;padding:7px 11px;border-radius:20px;background:#fdecea;color:#b3261e;font-size:13px;font-weight:600;text-decoration:none}
+li.paso{list-style:none;margin:0 0 8px -22px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+li.paso label{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin:0}
+li.paso input{margin-top:2px;flex:none}
+li.paso.hecho{background:#eef8f0;border-color:#b7dfc1}
+li.paso.hecho span{opacity:.7}
+.barra{height:10px;background:#e7e3da;border-radius:5px;overflow:hidden;margin-bottom:4px}.barra i{display:block;height:100%;background:var(--ok);transition:width .3s}
+details.guia summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;flex-wrap:wrap}
+details.guia summary::-webkit-details-marker{display:none}
+details.guia summary .ic{font-size:26px}
+details.guia summary b{flex:1;font-size:16px}
+details.guia summary small{width:100%;color:var(--muted);padding-left:36px;margin-top:-6px}
+details.guia[open] summary{margin-bottom:10px}
+details.guia ol.pasos li{margin-bottom:6px}
+.hero .row.mini{margin-top:8px}.hero .row.mini button{flex:1 1 120px;font-size:14px;padding:10px;background:#3a4a57;color:#fff}
 /* Nav */
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--steel);display:flex;z-index:30}
 nav button{flex:1;background:transparent;color:#aab6c0;border-radius:0;padding:8px 2px;font-size:11px;min-height:58px}
@@ -153,7 +169,11 @@ nav button.on{color:var(--tape)}
     <p>Toma foto de algo real (un mueble, una reja, un portón, un muro) y te digo qué es, qué material lleva, cuánto comprar, cómo cortarlo y cómo armarlo.</p>
     <div class="row">
       <button class="pri" data-ir="v-foto">📷 Foto de algo real</button>
-      <button class="dk" data-ir="v-medir" style="background:#3a4a57">📐 Medir con el teléfono</button>
+      <button class="dk" data-ir="v-medir" style="background:#3a4a57">📏 Medir con el teléfono</button>
+    </div>
+    <div class="row mini">
+      <button data-abrir-calc="escuadrar">📐 ¿Está a escuadra?</button>
+      <button data-ir="v-aprende">🎓 Aprende el oficio</button>
     </div>
   </div>
   <div id="oficios"></div>
@@ -212,7 +232,12 @@ nav button.on{color:var(--tape)}
     </div>
     <div data-rp="dibujo" hidden><div id="r-dib"></div></div>
     <div data-rp="cortes" hidden><div class="card" id="r-cortes"></div></div>
-    <div data-rp="pasos" hidden><div class="card"><h3 style="margin-top:0">Paso a paso</h3><ol class="pasos" id="r-pasos"></ol></div></div>
+    <div data-rp="pasos" hidden>
+      <div class="card"><h3 style="margin-top:0">Paso a paso — ve palomeando</h3><div id="r-prog"></div><ol class="pasos" id="r-pasos" style="margin-top:10px"></ol>
+        <button class="dk full" id="r-escuadra" hidden>📐 Revisar escuadra de este proyecto</button></div>
+      <div class="card" id="r-tips" hidden></div>
+      <div class="card" id="r-videos"></div>
+    </div>
     <div data-rp="problemas" hidden><div class="card"><h3 style="margin-top:0">Problemas comunes y cómo evitarlos</h3><div id="r-prob"></div></div></div>
     <div class="row no-print" style="margin-top:6px">
       <button class="sm" id="r-presu">➕ Agregar a presupuesto</button><button class="sm" id="r-guardar">💾 Guardar</button><button class="sm" id="r-compartir">Compartir</button><button class="sm" id="r-print">Imprimir / PDF</button>
@@ -241,6 +266,7 @@ nav button.on{color:var(--tape)}
   <h2>Medir con el teléfono</h2>
   <div class="opciones">
     <button id="m-ar"><b>📐 Flexómetro con cámara (AR)</b><span>Línea recta fija sobre la pieza, lectura estabilizada contra el temblor de la mano y marca verde en la medida que necesites cortar. Android con ARCore.</span></button>
+    <button id="m-esc"><b>📐 Revisar escuadra con la cámara</b><span>Marca las 4 esquinas de un marco, puerta o ventana y te dice el ángulo de cada esquina, las diagonales y hacia dónde corregir. Android con ARCore.</span></button>
     <button id="m-laser"><b>🔴 Nivel láser virtual</b><span>Marca una altura en una pared y encuentra la misma altura en otras paredes (para repisas, ventanas, cimbra, azulejo).</span></button>
     <button id="m-nivel"><b>🫧 Nivel de burbuja, plomada e inclinómetro</b><span>Usa los sensores del teléfono. Ángulos, pendiente en % y mm por metro. Funciona en cualquier teléfono.</span></button>
     <button id="m-ref"><b>💳 Medir sobre una foto</b><span>Con tarjeta/hoja de referencia o una medida conocida. Con lupa y líneas rectas automáticas.</span></button>
@@ -249,6 +275,14 @@ nav button.on{color:var(--tape)}
   <div class="aviso" style="margin-top:12px">La cámara mide con ±0.5–1 cm. Para el <b>espacio</b> donde va el trabajo está bien; los <b>cortes</b> salen del cálculo en milímetros. Si cortas varias piezas iguales: corta una y úsala de plantilla.</div>
   <div id="m-msg"></div>
   <div class="card" id="m-hist-card" hidden><h3 style="margin-top:0">Últimas medidas</h3><div id="m-hist"></div></div>
+</section>
+
+<!-- ================= APRENDE ================= -->
+<section class="vista" id="v-aprende">
+  <h2>Aprende el oficio</h2>
+  <p class="muted" style="margin-top:-6px">Guías cortas para empezar bien, con los errores más comunes y videos.</p>
+  <div class="row" id="ap-filtros" style="margin-bottom:10px"></div>
+  <div id="ap-lista"></div>
 </section>
 
 <!-- ================= PRESUPUESTO ================= -->
@@ -290,13 +324,14 @@ nav button.on{color:var(--tape)}
     </div>
     <button class="pri" id="a-guardar" style="margin-top:12px">Guardar ajustes</button>
   </div>
-  <p class="muted" style="text-align:center">Taller y Obra v2.1 · funciona sin conexión una vez instalada<br><button class="sm" id="btn-instalar" hidden>Instalar en el teléfono</button></p>
+  <p class="muted" style="text-align:center">Taller y Obra v2.2 · funciona sin conexión una vez instalada<br><button class="sm" id="btn-instalar" hidden>Instalar en el teléfono</button></p>
 </section>
 </main>
 
 <nav id="nav">
   <button class="on" data-v="v-inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Inicio</button>
   <button data-v="v-medir"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg>Medir</button>
+  <button data-v="v-aprende"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Aprende</button>
   <button data-v="v-presu"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Presupuesto</button>
   <button data-v="v-mas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Más</button>
 </nav>
@@ -352,8 +387,8 @@ nav button.on{color:var(--tape)}
   <canvas id="nivel-cv"></canvas>
   <div class="fp-bot">
     <div class="lectura" id="nivel-lect">0.0°</div>
-    <div class="modo-seg" id="nivel-modo"><button data-m="plano" class="on">Superficie</button><button data-m="canto">Canto / plomo</button></div>
-    <div class="row"><button id="nivel-cero">Calibrar cero</button><button id="nivel-hold">Congelar</button></div>
+    <div class="modo-seg" id="nivel-modo"><button data-m="plano" class="on">Superficie</button><button data-m="canto">Canto / plomo</button><button data-m="angulo">Ángulo entre piezas</button></div>
+    <div class="row"><button id="nivel-cero">Calibrar cero</button><button id="nivel-hold">Congelar</button><button id="nivel-p1" hidden class="pri">Fijar pieza 1</button></div>
     <div class="muted" style="font-size:13px" id="nivel-ayuda">Pon el teléfono acostado sobre la superficie. Para calibrar: ponlo en una superficie, toca “Calibrar cero”, gíralo 180° en el mismo lugar y vuelve a tocar.</div>
   </div>
 </div>
@@ -367,5 +402,6 @@ nav button.on{color:var(--tape)}
 <script src="calc-rapidas.js"></script>
 <script src="medir.js"></script>
 <script src="ia.js"></script>
+<script src="guias.js"></script>
 </body>
 </html>

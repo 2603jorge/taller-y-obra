@@ -22,19 +22,6 @@ registrar({
   },
 });
 registrar({
-  id: 'escuadra', oficio: 'herramientas', icono: '📏', nombre: 'Escuadra y diagonales', desc: 'Comprueba que algo está a 90°',
-  campos: [{ k: 'a', l: 'Largo', u: 'cm', t: 'num', def: 300 }, { k: 'b', l: 'Ancho', u: 'cm', t: 'num', def: 200 }],
-  calc(p) {
-    const d = Math.hypot(p.a, p.b);
-    const m = Math.max(1, Math.floor(Math.min(p.a, p.b) / 60));
-    return {
-      titulo: `${p.a}×${p.b}`, kpis: [[fmt(d, 1) + ' cm', 'diagonal correcta'], [`${60 * m}-${80 * m}-${100 * m}`, 'regla 3-4-5 (cm)']],
-      pasos: [{ titulo: 'Con diagonales', texto: `Mide las dos diagonales: si las dos dan ${fmt(d, 1)} cm, está a escuadra. Si una es más larga, empuja esa esquina hacia adentro.` }, { titulo: 'Con 3-4-5', texto: `Marca ${60 * m} cm en un lado y ${80 * m} cm en el otro desde la esquina: la distancia entre marcas debe ser ${100 * m} cm exactos.` }],
-      dibujos: [{ titulo: 'Diagonales', svg: SV.wrap(p.a, p.b, SV.rect(0, 0, p.a, p.b, '#f4f4f4', '#333', p.a * .005) + SV.line(0, 0, p.a, p.b, '#c0392b', p.a * .006, '8 6') + SV.line(p.a, 0, 0, p.b, '#c0392b', p.a * .006, '8 6') + SV.text(p.a / 2, p.b / 2 - p.a * .03, `${fmt(d, 1)} cm`, Math.max(p.a, p.b) * .05, '#c0392b')) }],
-    };
-  },
-});
-registrar({
   id: 'pendiente', oficio: 'herramientas', icono: '📉', nombre: 'Pendiente', desc: '% ↔ grados ↔ cm por metro',
   campos: [{ k: 'modo', l: 'Tengo', t: 'sel', def: 'des', op: [['des', 'Desnivel y distancia'], ['pct', 'Porcentaje'], ['grd', 'Grados']] }, { k: 'des', l: 'Desnivel', u: 'cm', t: 'num', def: 20, si: p => p.modo === 'des' }, { k: 'dist', l: 'Distancia horizontal', u: 'cm', t: 'num', def: 400, si: p => p.modo === 'des' }, { k: 'v', l: 'Valor', t: 'num', def: 2, si: p => p.modo !== 'des' }],
   calc(p) {

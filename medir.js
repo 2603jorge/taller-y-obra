@@ -47,9 +47,10 @@ async function iniciarAR(modo) {
   let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) {}
   if (!ok) { avisoMedir('Este teléfono o navegador no tiene realidad aumentada (WebXR). Necesitas Android con Chrome y "Servicios de Google Play para RA". Mientras, usa "Medir sobre una foto" o el nivel de burbuja: funcionan en cualquier teléfono.'); return; }
   const ov = $('#ar-overlay'); ov.classList.add('on');
-  $('#ar-target-row').hidden = modo !== 'cinta'; $('#ar-b').hidden = modo !== 'cinta';
-  $('#ar-a').textContent = modo === 'cinta' ? '1 · Fijar inicio' : '1 · Fijar altura';
-  $('#ar-paso').textContent = modo === 'cinta' ? 'Pon el círculo en el borde de la pieza' : 'Pon el círculo en la altura de referencia';
+  $('#ar-target-row').hidden = modo !== 'cinta'; $('#ar-b').hidden = modo !== 'cinta'; $('#ar-imant').parentElement.hidden = modo !== 'cinta';
+  AR.esq = [];
+  $('#ar-a').textContent = modo === 'cinta' ? '1 · Fijar inicio' : modo === 'laser' ? '1 · Fijar altura' : 'Fijar esquina 1/4';
+  $('#ar-paso').textContent = modo === 'cinta' ? 'Pon el círculo en el borde de la pieza' : modo === 'laser' ? 'Pon el círculo en la altura de referencia' : 'Esquina 1: ABAJO a la IZQUIERDA del marco';
   try {
     const session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'local'], optionalFeatures: ['dom-overlay'], domOverlay: { root: ov } });
     Object.assign(AR, { session, A: null, u: null, buf: [], f: null, dBuf: [], eje: '' });
@@ -88,6 +89,7 @@ function dibujarAR(ctx, proj) {
   const cx = innerWidth / 2, cy = innerHeight / 2;
   ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, 7); ctx.moveTo(cx - 26, cy); ctx.lineTo(cx - 8, cy); ctx.moveTo(cx + 8, cy); ctx.lineTo(cx + 26, cy); ctx.moveTo(cx, cy - 26); ctx.lineTo(cx, cy - 8); ctx.moveTo(cx, cy + 8); ctx.lineTo(cx, cy + 26); ctx.stroke();
   if (cur) { ctx.fillStyle = '#ff7043'; ctx.beginPath(); ctx.arc(cur[0], cur[1], 4, 0, 7); ctx.fill(); }
+  if (AR.modo === 'escuadra') return dibujarEscuadraAR(ctx, proj, read, conf);
   if (!AR.A) { read.innerHTML = AR.f ? `Superficie detectada<small>${conf > .6 ? 'Estable. Toca "Fijar".' : 'Detén el teléfono un momento…'}</small>` : '—<small>Mueve el teléfono despacio sobre la superficie (necesita textura y luz)</small>'; return; }
   const a = proj(AR.A); if (a) { ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.arc(a[0], a[1], 8, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
   if (AR.modo === 'laser') return dibujarLaser(ctx, proj, read, conf);
@@ -127,7 +129,28 @@ function dibujarAR(ctx, proj) {
     if (Math.abs(falta) <= 2 && conf > .5) { read.classList.add('ok'); read.innerHTML = `${cm(ds)} cm ✓<small>¡Aquí! Marca con el lápiz en el círculo verde${eje}</small>`; if (Date.now() - AR.lastVib > 700) { navigator.vibrate && navigator.vibrate(90); AR.lastVib = Date.now(); } }
     else read.innerHTML = `${cm(ds)} cm<small>${falta > 0 ? 'avanza' : 'regresa'} ${cm(Math.abs(falta))} cm${eje}${fuera}</small>`;
   } else read.innerHTML = `${cm(ds)} cm<small>${AR.u ? 'sobre la línea fija' : 'en línea recta desde el inicio'}${eje}${fuera} · ±${conf > .7 ? '0.5' : '1'} cm</small>`;
-  if (!AR.chipT || Date.now() - AR.chipT > 1200) { $('#ar-usar').innerHTML = MED.chips(Math.round(ds)); MED.enlazar($('#ar-usar')); AR.chipT = Date.now(); }
+  if (AR.modo === 'cinta' && (!AR.chipT || Date.now() - AR.chipT > 1200)) { $('#ar-usar').innerHTML = MED.chips(Math.round(ds)); MED.enlazar($('#ar-usar')); AR.chipT = Date.now(); }
+}
+const NOM_ESQ = ['abajo-izquierda', 'abajo-derecha', 'arriba-derecha', 'arriba-izquierda'];
+function analizarEscuadra(P) {
+  const ang = P.map((q, i) => { const a = v3.sub(P[(i + 3) % 4], q), b = v3.sub(P[(i + 1) % 4], q); return Math.acos(Math.max(-1, Math.min(1, v3.dot(a, b) / (v3.len(a) * v3.len(b))))) * 180 / Math.PI; });
+  const lados = P.map((q, i) => v3.len(v3.sub(P[(i + 1) % 4], q)) * 1000);
+  const d1 = v3.len(v3.sub(P[2], P[0])) * 1000, d2 = v3.len(v3.sub(P[3], P[1])) * 1000;
+  return { ang, lados, d1, d2 };
+}
+function dibujarEscuadraAR(ctx, proj, read, conf) {
+  const P = AR.esq, pts = P.map(proj);
+  const tmp = AR.f && P.length < 4 ? [...pts, proj(AR.f)] : pts;
+  ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3; ctx.beginPath(); tmp.forEach((q, i) => q && (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); if (P.length === 4) ctx.closePath(); ctx.stroke();
+  pts.forEach((q, i) => { if (!q) return; ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 14px system-ui'; ctx.fillText(String(i + 1), q[0] + 10, q[1] - 10); });
+  if (P.length < 4) { read.innerHTML = `Esquina ${P.length + 1} de 4<small>${NOM_ESQ[P.length]} · ${conf > .6 ? 'estable, toca Fijar' : 'quédate quieto un momento'}</small>`; return; }
+  const R = AR.escRes || (AR.escRes = analizarEscuadra(P));
+  R.ang.forEach((a, i) => { const q = pts[i]; if (!q) return; const ok = Math.abs(a - 90) <= 1; ctx.font = 'bold 16px system-ui'; const t = `${fmt(a, 1)}°`, w = ctx.measureText(t).width + 12; ctx.fillStyle = ok ? 'rgba(47,143,78,.9)' : 'rgba(192,57,43,.9)'; ctx.fillRect(q[0] - w / 2, q[1] + 14, w, 24); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(t, q[0], q[1] + 31); ctx.textAlign = 'left'; });
+  const peor = R.ang.reduce((m, a, i) => Math.abs(a - 90) > Math.abs(R.ang[m] - 90) ? i : m, 0), dif = R.d1 - R.d2;
+  const ok = Math.abs(R.ang[peor] - 90) <= 1 && Math.abs(dif) <= 10;
+  read.classList.toggle('ok', ok);
+  read.innerHTML = ok ? `A escuadra ✓<small>Esquinas entre ${fmt(Math.min(...R.ang), 1)}° y ${fmt(Math.max(...R.ang), 1)}° · diagonales ${cm(R.d1)} y ${cm(R.d2)} cm. Confirma con flexómetro (±1°).</small>`
+    : `Fuera de escuadra<small>Esquina ${peor + 1} (${NOM_ESQ[peor]}) a ${fmt(R.ang[peor], 1)}° · diagonal ${Math.abs(dif) > 0 ? (dif > 0 ? '1→3' : '2→4') : ''} ${cm(Math.abs(dif))} cm más larga: empuja esas esquinas hacia adentro. Toca "Ver cómo corregir".</small>`;
 }
 function dibujarLaser(ctx, proj, read, conf) {
   if (!AR.f || !AR.cam) { read.innerHTML = '…<small>Apunta a una pared</small>'; return; }
@@ -145,8 +168,21 @@ function initAR() {
   $('#m-ar').onclick = () => iniciarAR('cinta');
   $('#m-laser').onclick = () => iniciarAR('laser');
   $('#ar-salir').onclick = () => AR.session && AR.session.end();
+  $('#m-esc').onclick = () => iniciarAR('escuadra');
   $('#ar-a').onclick = () => {
     if (!AR.f || AR.buf.length < 5) { toast('Aún no detecto la superficie: mueve despacio y luego quédate quieto'); return; }
+    if (AR.modo === 'escuadra') {
+      if (AR.esq.length >= 4) return;
+      AR.esq.push([0, 1, 2].map(i => mediana(AR.buf.map(q => q[i])))); AR.escRes = null; navigator.vibrate && navigator.vibrate(40);
+      const n = AR.esq.length;
+      if (n < 4) { $('#ar-a').textContent = `Fijar esquina ${n + 1}/4`; $('#ar-paso').textContent = `Esquina ${n + 1}: ${NOM_ESQ[n].toUpperCase()}`; }
+      else {
+        const R = AR.escRes = analizarEscuadra(AR.esq); $('#ar-a').textContent = 'Listo'; $('#ar-paso').textContent = 'Resultado de escuadra';
+        $('#ar-usar').innerHTML = '<button class="sm" id="ar-ver-esc">📐 Ver cómo corregir</button>';
+        $('#ar-ver-esc').onclick = () => { const a = (R.lados[0] + R.lados[2]) / 2, h = (R.lados[1] + R.lados[3]) / 2; AR.session && AR.session.end(); abrirCalc('escuadrar', { ancho: cm(a), alto: cm(h), d1: cm(R.d1), d2: cm(R.d2), arriba: cm(R.lados[2]), abajo: cm(R.lados[0]), der: cm(R.lados[1]), izq: cm(R.lados[3]) }); };
+      }
+      return;
+    }
     AR.A = [0, 1, 2].map(i => mediana(AR.buf.map(q => q[i]))); AR.u = null; AR.dBuf = []; AR.eje = '';
     $('#ar-paso').textContent = AR.modo === 'cinta' ? 'Inicio fijado. Apunta más adelante sobre la pieza y fija la línea' : 'Altura fijada. Apunta a otra pared';
     navigator.vibrate && navigator.vibrate(40);
@@ -163,15 +199,15 @@ function initAR() {
     AR.u = u; AR.dBuf = []; $('#ar-paso').textContent = 'Línea fija. Sigue la línea roja: el temblor de lado no cambia la medida';
     navigator.vibrate && navigator.vibrate(40);
   };
-  $('#ar-cap').onclick = () => { if (AR.ultima == null) return; MED.registrar(AR.ultima, AR.modo === 'cinta' ? 'cámara AR' : 'nivel láser'); toast(`Capturado: ${cm(AR.ultima)} cm (promedio)`); };
-  $('#ar-reset').onclick = () => { AR.A = AR.u = null; AR.dBuf = []; $('#ar-paso').textContent = 'Pon el círculo en el borde de la pieza'; $('#ar-usar').innerHTML = ''; };
+  $('#ar-cap').onclick = () => { if (AR.modo === 'escuadra' || AR.ultima == null) return; MED.registrar(AR.ultima, AR.modo === 'cinta' ? 'cámara AR' : 'nivel láser'); toast(`Capturado: ${cm(AR.ultima)} cm (promedio)`); };
+  $('#ar-reset').onclick = () => { AR.A = AR.u = null; AR.dBuf = []; AR.esq = []; AR.escRes = null; if (AR.modo === 'escuadra') { $('#ar-a').textContent = 'Fijar esquina 1/4'; $('#ar-paso').textContent = 'Esquina 1: ABAJO a la IZQUIERDA del marco'; $('#ar-usar').innerHTML = ''; return; } $('#ar-paso').textContent = 'Pon el círculo en el borde de la pieza'; $('#ar-usar').innerHTML = ''; };
   $('#ar-overlay').addEventListener('beforexrselect', e => e.preventDefault());
 }
 
 /* =========================================================================
    NIVEL DE BURBUJA / PLOMADA / INCLINÓMETRO (sensores, sin cámara)
    ========================================================================= */
-const NV = { modo: 'plano', g: null, hold: false, off: LS.get('nivelOff', { x: 0, y: 0, c: 0 }), cal: null, lastVib: 0 };
+const NV = { modo: 'plano', ref: null, g: null, hold: false, off: LS.get('nivelOff', { x: 0, y: 0, c: 0 }), cal: null, lastVib: 0 };
 function initNivel() {
   const cv = $('#nivel-cv'), ctx = cv.getContext('2d');
   $('#m-nivel').onclick = async () => {
@@ -180,7 +216,9 @@ function initNivel() {
     setTimeout(() => { if (!NV.g) $('#nivel-ayuda').textContent = 'No llegan datos del sensor. Abre la app instalada en el teléfono (no funciona en computadora ni dentro de vista previa).'; }, 1500);
   };
   $('#nivel-cerrar').onclick = () => { $('#nivel-panel').classList.remove('on'); removeEventListener('devicemotion', onMotion); };
-  $$('#nivel-modo button').forEach(b => b.onclick = () => { NV.modo = b.dataset.m; $$('#nivel-modo button').forEach(x => x.classList.toggle('on', x === b)); $('#nivel-ayuda').textContent = NV.modo === 'plano' ? 'Pon el teléfono acostado sobre la superficie.' : 'Apoya el canto largo del teléfono contra la pieza (horizontal para nivel, vertical para plomo).'; });
+  const AYUDA_NV = { plano: 'Pon el teléfono acostado sobre la superficie.', canto: 'Apoya el canto largo del teléfono contra la pieza (horizontal para nivel, vertical para plomo).', angulo: 'Apoya el canto del teléfono en la primera pieza y toca "Fijar pieza 1". Luego apóyalo en la segunda pieza (en el mismo plano): te digo el ángulo entre las dos. Para escuadra debe dar 90°.' };
+  $$('#nivel-modo button').forEach(b => b.onclick = () => { NV.modo = b.dataset.m; NV.ref = null; $$('#nivel-modo button').forEach(x => x.classList.toggle('on', x === b)); $('#nivel-ayuda').textContent = AYUDA_NV[NV.modo]; $('#nivel-p1').hidden = NV.modo !== 'angulo'; $('#nivel-p1').textContent = 'Fijar pieza 1'; });
+  $('#nivel-p1').onclick = () => { const r = lectura(false); if (!r) return; NV.ref = r.raw; $('#nivel-p1').textContent = 'Volver a fijar pieza 1'; navigator.vibrate && navigator.vibrate(40); toast('Pieza 1 fijada: apoya el teléfono en la pieza 2'); };
   $('#nivel-hold').onclick = () => { NV.hold = !NV.hold; $('#nivel-hold').textContent = NV.hold ? 'Soltar' : 'Congelar'; };
   $('#nivel-cero').onclick = () => {
     const r = lectura(true); if (!r) return;
@@ -198,7 +236,7 @@ function initNivel() {
     const r = { x: Math.atan2(x, Math.hypot(y, z)) * D, y: Math.atan2(y, Math.hypot(x, z)) * D, c: Math.atan2(x, y) * D };
     if (cruda) return r;
     let c = r.c - NV.off.c; const k = Math.round(c / 90); const dev = c - k * 90;
-    return { x: r.x - NV.off.x, y: r.y - NV.off.y, c: dev, eje: Math.abs(k) % 2 ? 'nivel' : 'plomo' };
+    return { x: r.x - NV.off.x, y: r.y - NV.off.y, c: dev, raw: c, eje: Math.abs(k) % 2 ? 'nivel' : 'plomo' };
   }
   function pintar() {
     if (!$('#nivel-panel').classList.contains('on')) return;
@@ -214,6 +252,21 @@ function initNivel() {
       const s = R / 10, bx = cx - Math.max(-10, Math.min(10, r.x)) * s, by = cy + Math.max(-10, Math.min(10, r.y)) * s;
       ctx.fillStyle = ok ? 'rgba(91,227,127,.85)' : 'rgba(242,183,5,.85)'; ctx.beginPath(); ctx.arc(bx, by, R * .13, 0, 7); ctx.fill();
       L.innerHTML = `${fmt(ang, 1)}°<small>lado a lado ${fmt(r.x, 1)}° · frente/atrás ${fmt(r.y, 1)}° · ${fmt(Math.tan(ang * Math.PI / 180) * 1000, 1)} mm por metro</small>`;
+    } else if (NV.modo === 'angulo') {
+      const cx = W / 2, cy = H * .55, R = Math.min(W, H) * .35;
+      if (NV.ref === null) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(r.raw * Math.PI / 180); ctx.strokeStyle = '#f2b705'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-R, 0); ctx.lineTo(R, 0); ctx.stroke(); ctx.restore();
+        L.innerHTML = `Pieza 1<small>Apoya el teléfono en la primera pieza y toca "Fijar pieza 1"</small>`; L.classList.remove('ok'); return;
+      }
+      let d = r.raw - NV.ref; while (d > 180) d -= 360; while (d < -180) d += 360; const a = Math.abs(d), err = a - 90;
+      ok = Math.abs(err) <= 0.3;
+      ctx.lineWidth = 6; ctx.strokeStyle = '#4fc3f7'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-d * Math.PI / 180); ctx.strokeStyle = ok ? '#5be37f' : '#f2b705'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R, 0); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R * .3, 0, -d * Math.PI / 180, d > 0); ctx.stroke();
+      L.innerHTML = `${fmt(a, 1)}°<small>${ok ? '✓ A escuadra (90°)' : Math.abs(err) < 15 ? `${err > 0 ? 'abierto' : 'cerrado'} ${fmt(Math.abs(err), 1)}° respecto a 90° · ${fmt(Math.tan(Math.abs(err) * Math.PI / 180) * 1000, 1)} mm por metro` : 'ángulo entre la pieza 1 y la pieza 2'}</small>`;
+      L.classList.toggle('ok', ok);
+      if (ok && Date.now() - NV.lastVib > 1500) { navigator.vibrate && navigator.vibrate(60); NV.lastVib = Date.now(); }
+      return;
     } else {
       ang = Math.abs(r.c); ok = ang < 0.2;
       const cy = H / 2, w = W * .85, x0 = (W - w) / 2, hV = 70;
